@@ -1,31 +1,110 @@
-<!DOCTYPE html>
-<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
-
-<title>PA#1</title>
-<style>
-    body {
-        background-color: #EEEEEE;
-    }
-</style>
-
-<script src="./Utils/trackball-rotator.js"></script>
-<script src="./Utils/m4.js"></script>
-<script src="./shader.gpu"></script>
-<script src="./main.js"></script>
-
-</head>
-<body onload="init()">
-
-<h2>A Cube with "Trackball" Mouse Rotation</h2>
-
-<p id="message">Drag your mouse on the cube to rotate it.<br>
-(On a touch screen, you can use your finger.)</p>
-
-
-<div id="canvas-holder">
-   <canvas width="600" height="600" id="webglcanvas" style="background-color:red"></canvas>
-</div>
-
-
-</body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PA1 | Virich Cyclic Surface</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #09111f;
+        color: #eff4ff;
+        font:
+          16px system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1100px, 94%);
+        margin: auto;
+        padding: 24px 0;
+      }
+      header,
+      footer,
+      section {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      small {
+        color: #96abc6;
+        font: 13px monospace;
+        letter-spacing: 2px;
+      }
+      h1 {
+        font-size: clamp(24px, 4vw, 36px);
+        margin: 5px 0 0;
+        font-weight: 600;
+      }
+      label {
+        cursor: pointer;
+        font-weight: 500;
+      }
+      label:first-child {
+        color: #3be0d6;
+      }
+      label:last-child {
+        color: #ffb559;
+      }
+      input {
+        width: 16px;
+        height: 16px;
+        vertical-align: -2px;
+        accent-color: currentColor;
+        color: inherit;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: min(68vh, 85vw);
+        cursor: grab;
+        touch-action: none;
+        margin: 18px 0;
+        border-block: 1px solid #26364d;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      footer {
+        color: #a8bbd4;
+        font-size: 14px;
+      }
+    </style>
+    <script src="./Utils/trackball-rotator.js"></script>
+    <script src="./Utils/m4.js"></script>
+    <script src="./shader.gpu"></script>
+    <script src="./Model.js"></script>
+    <script src="./main.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>PA1 / VARIANT 01</small>
+          <h1>Virich Cyclic Surface</h1>
+        </div>
+        <section aria-label="Visible curves">
+          <label><input id="show-u" type="checkbox" checked /> U curves</label>
+          <label><input id="show-v" type="checkbox" checked /> V curves</label>
+        </section>
+      </header>
+      <canvas
+        id="webglcanvas"
+        width="900"
+        height="600"
+        aria-label="Interactive wireframe surface"
+      ></canvas>
+      <footer>
+        <span id="message">Drag to rotate the surface.</span>
+        <span>a = 1.5 &nbsp; b = 3 &nbsp; c = 2 &nbsp; d = 4</span>
+      </footer>
+    </main>
+  </body>
+</html>
