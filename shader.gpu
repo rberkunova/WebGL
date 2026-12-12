@@ -22,8 +22,6 @@ const vertexShaderSource = `
 
         vPosition = position.xyz;
 
-        // Transform tangent and normal
-        // into view space
         mat3 rotationMatrix =
             mat3(ModelViewMatrix);
 
@@ -36,17 +34,15 @@ const vertexShaderSource = `
         );
 
         // Gram-Schmidt orthogonalization
-        // Variant 1: Tangent priority
+        // Tangent priority
         N = normalize(
             N - dot(N, T) * T
         );
 
         vNormal = N;
         vTangent = T;
-
         vHandedness = tangent.w;
 
-        // Texture coordinates
         vUV = textureCoordinate;
 
         gl_Position =
@@ -76,16 +72,111 @@ const fragmentShaderSource = `
     uniform sampler2D specularTexture;
     uniform sampler2D normalTexture;
 
-    // Texture controls
+    // Texture visibility
     uniform bool useDiffuseTexture;
     uniform bool useSpecularTexture;
     uniform bool useNormalTexture;
 
-    void main() {
-        // Repeat textures over the surface
-        vec2 uv = vUV * vec2(2.0, 3.0);
+    // Texture scaling parameters
+    uniform float textureScale;
+    uniform vec2 scaleCenter;
+    uniform bool showPoint;
 
-        // Preserve tangent direction
+    // Original texture repetition
+    const vec2 textureRepeat = vec2(2.0, 3.0);
+
+    // Scale UV coordinates around
+    // a user-defined point
+    vec2 scaleTexture(
+        vec2 uv,
+        vec2 center,
+        float scale
+    ) {
+        return center + (uv - center) / scale;
+    }
+
+    // Sample periodic texture coordinates
+    // and blend overlapping regions
+    vec3 sampleSeamlessTexture(
+        sampler2D textureMap,
+        vec2 uv
+    ) {
+        vec2 difference = uv - scaleCenter;
+
+        // Alternative periodic coordinates
+        vec2 offset = sign(difference);
+
+        // Smooth transition between
+        // neighboring periodic regions
+        vec2 blend = smoothstep(
+            vec2(0.44),
+            vec2(0.56),
+            abs(difference)
+        );
+
+        // Original coordinates
+        vec2 uv00 = scaleTexture(
+            uv,
+            scaleCenter,
+            textureScale
+        ) * textureRepeat;
+
+        // Shift along U
+        vec2 uv10 = scaleTexture(
+            uv - vec2(offset.x, 0.0),
+            scaleCenter,
+            textureScale
+        ) * textureRepeat;
+
+        // Shift along V
+        vec2 uv01 = scaleTexture(
+            uv - vec2(0.0, offset.y),
+            scaleCenter,
+            textureScale
+        ) * textureRepeat;
+
+        // Shift along U and V
+        vec2 uv11 = scaleTexture(
+            uv - offset,
+            scaleCenter,
+            textureScale
+        ) * textureRepeat;
+
+        vec3 sample00 =
+            texture2D(textureMap, uv00).rgb;
+
+        vec3 sample10 =
+            texture2D(textureMap, uv10).rgb;
+
+        vec3 sample01 =
+            texture2D(textureMap, uv01).rgb;
+
+        vec3 sample11 =
+            texture2D(textureMap, uv11).rgb;
+
+        // Blend along U
+        vec3 firstRow = mix(
+            sample00,
+            sample10,
+            blend.x
+        );
+
+        vec3 secondRow = mix(
+            sample01,
+            sample11,
+            blend.x
+        );
+
+        // Blend along V
+        return mix(
+            firstRow,
+            secondRow,
+            blend.y
+        );
+    }
+
+    void main() {
+        // Tangent space
         vec3 T = normalize(vTangent);
 
         // Gram-Schmidt with tangent priority
@@ -94,26 +185,26 @@ const fragmentShaderSource = `
             dot(vNormal, T) * T
         );
 
-        // Calculate bitangent
         vec3 B =
             normalize(cross(N, T)) *
             sign(vHandedness);
 
-        // Tangent space transformation matrix
         mat3 TBN = mat3(T, B, N);
 
         // Normal mapping
         if (useNormalTexture) {
             vec3 normalMap =
-                texture2D(normalTexture, uv).rgb;
+                sampleSeamlessTexture(
+                    normalTexture,
+                    vUV
+                );
 
             // Convert [0, 1] into [-1, 1]
-            normalMap = normalMap * 2.0 - 1.0;
+            normalMap =
+                normalMap * 2.0 - 1.0;
 
             normalMap = normalize(normalMap);
 
-            // Transform tangent-space normal
-            // into view space
             N = normalize(TBN * normalMap);
         }
 
@@ -127,7 +218,10 @@ const fragmentShaderSource = `
         // Diffuse mapping
         if (useDiffuseTexture) {
             baseColor =
-                texture2D(diffuseTexture, uv).rgb;
+                sampleSeamlessTexture(
+                    diffuseTexture,
+                    vUV
+                );
         }
 
         // Specular mapping
@@ -135,7 +229,10 @@ const fragmentShaderSource = `
 
         if (useSpecularTexture) {
             specularMask =
-                texture2D(specularTexture, uv).r;
+                sampleSeamlessTexture(
+                    specularTexture,
+                    vUV
+                ).r;
         }
 
         vec3 lightColor = vec3(
@@ -163,8 +260,7 @@ const fragmentShaderSource = `
 
         // Ambient component
         vec3 ambient =
-            ambientStrength *
-            baseColor;
+            ambientStrength * baseColor;
 
         // Diffuse component
         float diffuseFactor = max(
@@ -199,6 +295,49 @@ const fragmentShaderSource = `
             ambient +
             diffuse +
             specular;
+
+        // Scaling center marker
+        if (showPoint) {
+            vec2 difference =
+                abs(vUV - scaleCenter);
+
+            // Periodic UV coordinates
+            difference = min(
+                difference,
+                1.0 - difference
+            );
+
+            float distanceToCenter =
+                length(difference);
+
+            // White outline
+            float outline =
+                1.0 - smoothstep(
+                    0.017,
+                    0.019,
+                    distanceToCenter
+                );
+
+            // Red center
+            float center =
+                1.0 - smoothstep(
+                    0.012,
+                    0.014,
+                    distanceToCenter
+                );
+
+            illumination = mix(
+                illumination,
+                vec3(1.0, 1.0, 1.0),
+                outline
+            );
+
+            illumination = mix(
+                illumination,
+                vec3(1.0, 0.05, 0.08),
+                center
+            );
+        }
 
         gl_FragColor = vec4(
             illumination,

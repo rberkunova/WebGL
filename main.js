@@ -19,10 +19,29 @@ let diffuseCheckbox;
 let specularCheckbox;
 let normalCheckbox;
 
+let scaleSlider;
+let scaleValue;
+
+let centerUValue;
+let centerVValue;
+
+let showPointCheckbox;
+let resetButton;
+
 let lightAngle = 0;
 let previousTime = null;
 
 let texturesReady = false;
+
+// CGW default parameters
+const DEFAULT_SCALE = 1.0;
+const DEFAULT_CENTER_U = 0.75;
+const DEFAULT_CENTER_V = 0.125;
+const MOVEMENT_STEP = 0.01;
+
+let textureScale = DEFAULT_SCALE;
+
+let scaleCenter = [DEFAULT_CENTER_U, DEFAULT_CENTER_V];
 
 // Create shader program
 function createProgram(gl, vertexSource, fragmentSource) {
@@ -82,7 +101,7 @@ function initGL() {
 
     iAttribTangent: gl.getAttribLocation(program, "tangent"),
 
-    // Matrices
+    // Transformation matrices
     iModelViewMatrix: gl.getUniformLocation(program, "ModelViewMatrix"),
 
     iProjectionMatrix: gl.getUniformLocation(program, "ProjectionMatrix"),
@@ -90,19 +109,26 @@ function initGL() {
     // Light source
     iLightPosition: gl.getUniformLocation(program, "lightPosition"),
 
-    // Textures
+    // Texture samplers
     iDiffuseTexture: gl.getUniformLocation(program, "diffuseTexture"),
 
     iSpecularTexture: gl.getUniformLocation(program, "specularTexture"),
 
     iNormalTexture: gl.getUniformLocation(program, "normalTexture"),
 
-    // Texture visibility controls
+    // Texture visibility
     iUseDiffuseTexture: gl.getUniformLocation(program, "useDiffuseTexture"),
 
     iUseSpecularTexture: gl.getUniformLocation(program, "useSpecularTexture"),
 
     iUseNormalTexture: gl.getUniformLocation(program, "useNormalTexture"),
+
+    // CGW texture scaling parameters
+    iTextureScale: gl.getUniformLocation(program, "textureScale"),
+
+    iScaleCenter: gl.getUniformLocation(program, "scaleCenter"),
+
+    iShowPoint: gl.getUniformLocation(program, "showPoint"),
   };
 
   gl.enable(gl.DEPTH_TEST);
@@ -170,10 +196,10 @@ function draw() {
 
   const projectionMatrix = m4.perspective(fieldOfView, aspect, 1, 100);
 
-  // Initial model rotation
-  const initialRotation = m4.axisRotation([1, 0, 0], -0.48);
+  // Initial surface orientation
+  const initialRotation = m4.axisRotation([1, 0, 0], 0.35);
 
-  // Mouse rotation
+  // Mouse-controlled rotation
   const mouseRotation = spaceball.getViewMatrix();
 
   const rotationMatrix = m4.multiply(mouseRotation, initialRotation);
@@ -204,15 +230,24 @@ function draw() {
 
   gl.uniform3fv(shProgram.iLightPosition, transformedLightPosition);
 
-  // Bind diffuse, specular and normal textures
+  // Bind all textures
   textureHandler.bindTextures(shProgram);
 
-  // Enable or disable individual textures
+  // Texture visibility
   gl.uniform1i(shProgram.iUseDiffuseTexture, diffuseCheckbox.checked ? 1 : 0);
 
   gl.uniform1i(shProgram.iUseSpecularTexture, specularCheckbox.checked ? 1 : 0);
 
   gl.uniform1i(shProgram.iUseNormalTexture, normalCheckbox.checked ? 1 : 0);
+
+  // Send texture scale to GPU
+  gl.uniform1f(shProgram.iTextureScale, textureScale);
+
+  // Send scaling center to GPU
+  gl.uniform2f(shProgram.iScaleCenter, scaleCenter[0], scaleCenter[1]);
+
+  // Show or hide the scaling point
+  gl.uniform1i(shProgram.iShowPoint, showPointCheckbox.checked ? 1 : 0);
 
   surface.Draw(shProgram);
 }
@@ -240,7 +275,7 @@ function animate(currentTime) {
   requestAnimationFrame(animate);
 }
 
-// Update surface after changing sliders
+// Update surface geometry
 function updateSurface() {
   const uSegments = Number(uSlider.value);
   const vSegments = Number(vSlider.value);
@@ -260,7 +295,100 @@ function updateStatistics() {
   triangleCount.textContent = (surface.indexCount / 3).toLocaleString("en-US");
 }
 
-// Initialize user interface
+// Update texture scale
+function updateTextureScale() {
+  textureScale = Number(scaleSlider.value);
+
+  scaleValue.textContent = textureScale.toFixed(2) + "×";
+
+  draw();
+}
+
+// Update displayed pivot coordinates
+function updateCenterDisplay() {
+  centerUValue.textContent = scaleCenter[0].toFixed(3);
+
+  centerVValue.textContent = scaleCenter[1].toFixed(3);
+}
+
+// Wrap coordinates within [0, 1)
+function wrapCoordinate(value) {
+  return ((value % 1) + 1) % 1;
+}
+
+// Move the scaling center
+function moveScaleCenter(deltaU, deltaV) {
+  scaleCenter[0] = wrapCoordinate(scaleCenter[0] + deltaU);
+
+  scaleCenter[1] = wrapCoordinate(scaleCenter[1] + deltaV);
+
+  updateCenterDisplay();
+
+  draw();
+}
+
+// Keyboard controls
+function handleKeyDown(event) {
+  if (event.ctrlKey || event.altKey || event.metaKey) {
+    return;
+  }
+
+  switch (event.code) {
+    case "KeyA":
+      moveScaleCenter(-MOVEMENT_STEP, 0);
+      break;
+
+    case "KeyD":
+      moveScaleCenter(MOVEMENT_STEP, 0);
+      break;
+
+    case "KeyW":
+      moveScaleCenter(0, MOVEMENT_STEP);
+      break;
+
+    case "KeyS":
+      moveScaleCenter(0, -MOVEMENT_STEP);
+      break;
+
+    default:
+      return;
+  }
+
+  event.preventDefault();
+
+  const keyElement = document.getElementById(event.code);
+
+  if (keyElement) {
+    keyElement.classList.add("active");
+  }
+}
+
+// Remove keyboard highlighting
+function handleKeyUp(event) {
+  const keyElement = document.getElementById(event.code);
+
+  if (keyElement) {
+    keyElement.classList.remove("active");
+  }
+}
+
+// Reset scaling parameters
+function resetTextureSettings() {
+  textureScale = DEFAULT_SCALE;
+
+  scaleCenter = [DEFAULT_CENTER_U, DEFAULT_CENTER_V];
+
+  scaleSlider.value = DEFAULT_SCALE;
+
+  showPointCheckbox.checked = true;
+
+  updateTextureScale();
+  updateCenterDisplay();
+
+  draw();
+}
+
+// Initialize interface controls
 function initControls() {
   uSlider = document.getElementById("u-slider");
 
@@ -280,17 +408,54 @@ function initControls() {
 
   normalCheckbox = document.getElementById("normal-checkbox");
 
+  // CGW controls
+  scaleSlider = document.getElementById("scale-slider");
+
+  scaleValue = document.getElementById("scale-value");
+
+  centerUValue = document.getElementById("center-u");
+
+  centerVValue = document.getElementById("center-v");
+
+  showPointCheckbox = document.getElementById("show-point");
+
+  resetButton = document.getElementById("reset-button");
+
+  // Surface granularity
   uSlider.addEventListener("input", updateSurface);
 
   vSlider.addEventListener("input", updateSurface);
 
+  // Texture visibility
   diffuseCheckbox.addEventListener("change", draw);
 
   specularCheckbox.addEventListener("change", draw);
 
   normalCheckbox.addEventListener("change", draw);
 
+  // Texture scaling
+  scaleSlider.addEventListener("input", updateTextureScale);
+
+  // Scaling center visibility
+  showPointCheckbox.addEventListener("change", draw);
+
+  // Reset button
+  resetButton.addEventListener("click", resetTextureSettings);
+
+  // Keyboard controls
+  window.addEventListener("keydown", handleKeyDown);
+
+  window.addEventListener("keyup", handleKeyUp);
+
+  window.addEventListener("blur", () => {
+    document
+      .querySelectorAll("kbd")
+      .forEach((key) => key.classList.remove("active"));
+  });
+
   updateSurface();
+  updateTextureScale();
+  updateCenterDisplay();
 }
 
 // Main initialization
@@ -316,7 +481,6 @@ async function init() {
 
     message.textContent = "Loading textures...";
 
-    // Wait until all textures are loaded
     await textureHandler.loadAll();
 
     texturesReady = true;
