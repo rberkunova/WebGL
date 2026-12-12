@@ -1,109 +1,310 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PA1 | Virich Cyclic Surface</title>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>PA2 | Virich Cyclic Surface</title>
+
     <style>
       * {
         box-sizing: border-box;
       }
+
       body {
         margin: 0;
-        background: #09111f;
+        background-color: #09111f;
         color: #eff4ff;
-        font:
-          16px system-ui,
-          sans-serif;
+        font-family: Arial, Helvetica, sans-serif;
       }
+
       main {
-        width: min(1100px, 94%);
-        margin: auto;
-        padding: 24px 0;
+        width: min(1150px, 94%);
+        margin: 0 auto;
+        padding: 28px 0;
       }
-      header,
-      footer,
-      section {
+
+      header {
         display: flex;
-        align-items: center;
-        gap: 18px;
-        flex-wrap: wrap;
-      }
-      header,
-      footer {
         justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 24px;
       }
-      small {
-        color: #96abc6;
-        font: 13px monospace;
+
+      .assignment {
+        color: #9cb5d5;
+        font-family: monospace;
+        font-size: 13px;
         letter-spacing: 2px;
       }
+
       h1 {
-        font-size: clamp(24px, 4vw, 36px);
-        margin: 5px 0 0;
+        margin: 8px 0 0;
+        font-size: clamp(25px, 4vw, 38px);
         font-weight: 600;
       }
-      label {
-        cursor: pointer;
-        font-weight: 500;
+
+      .shading-info {
+        text-align: right;
       }
-      label:first-child {
-        color: #3be0d6;
+
+      .shading-title {
+        color: #4edbd7;
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 7px;
       }
-      label:last-child {
-        color: #ffb559;
-      }
-      input {
-        width: 16px;
-        height: 16px;
-        vertical-align: -2px;
-        accent-color: currentColor;
-        color: inherit;
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        height: min(68vh, 85vw);
-        cursor: grab;
-        touch-action: none;
-        margin: 18px 0;
-        border-block: 1px solid #26364d;
-      }
-      canvas:active {
-        cursor: grabbing;
-      }
-      footer {
+
+      .normal-type {
         color: #a8bbd4;
         font-size: 14px;
       }
+
+      .canvas-container {
+        border-top: 1px solid #26364d;
+        border-bottom: 1px solid #26364d;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: min(58vh, 75vw);
+        min-height: 300px;
+        background-color: #09111f;
+        cursor: grab;
+        touch-action: none;
+      }
+
+      canvas:active {
+        cursor: grabbing;
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 50px;
+        padding: 24px 0;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .control-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .control-header label {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .value {
+        min-width: 50px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background-color: #16283d;
+        color: #4edbd7;
+        text-align: center;
+        font-family: monospace;
+        font-size: 16px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        margin: 0;
+        cursor: pointer;
+        accent-color: #4edbd7;
+      }
+
+      .range-labels {
+        display: flex;
+        justify-content: space-between;
+        color: #8ca3bd;
+        font-size: 12px;
+      }
+
+      .statistics {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 18px 0;
+        border-top: 1px solid #26364d;
+      }
+
+      .stat-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+      }
+
+      .stat {
+        color: #a8bbd4;
+        font-size: 14px;
+      }
+
+      .stat strong {
+        color: #eff4ff;
+        margin-left: 6px;
+      }
+
+      .light-status {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 14px;
+        color: #a8bbd4;
+      }
+
+      .light-indicator {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background-color: #4edbd7;
+        box-shadow: 0 0 10px #4edbd7;
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 15px;
+        border-top: 1px solid #26364d;
+        padding-top: 18px;
+        color: #a8bbd4;
+        font-size: 14px;
+      }
+
+      @media (max-width: 650px) {
+        .controls {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+
+        .shading-info {
+          text-align: left;
+        }
+
+        main {
+          padding: 18px 0;
+        }
+
+        canvas {
+          height: 45vh;
+        }
+      }
     </style>
+
     <script src="./Utils/trackball-rotator.js"></script>
     <script src="./Utils/m4.js"></script>
     <script src="./shader.gpu"></script>
     <script src="./Model.js"></script>
     <script src="./main.js"></script>
   </head>
+
   <body>
     <main>
       <header>
         <div>
-          <small>PA1 / VARIANT 01</small>
+          <div class="assignment">PA2 / VARIANT 01</div>
+
           <h1>Virich Cyclic Surface</h1>
         </div>
-        <section aria-label="Visible curves">
-          <label><input id="show-u" type="checkbox" checked /> U curves</label>
-          <label><input id="show-v" type="checkbox" checked /> V curves</label>
-        </section>
+
+        <div class="shading-info">
+          <div class="shading-title">Phong Shading</div>
+
+          <div class="normal-type">Facet Area Weighted Average Normals</div>
+        </div>
       </header>
-      <canvas
-        id="webglcanvas"
-        width="900"
-        height="600"
-        aria-label="Interactive wireframe surface"
-      ></canvas>
+
+      <div class="canvas-container">
+        <canvas
+          id="webglcanvas"
+          width="1000"
+          height="600"
+          aria-label="Interactive 3D surface"
+        ></canvas>
+      </div>
+
+      <section class="controls">
+        <div class="control-group">
+          <div class="control-header">
+            <label for="u-slider"> U segments </label>
+
+            <span class="value" id="u-value"> 60 </span>
+          </div>
+
+          <input
+            type="range"
+            id="u-slider"
+            min="5"
+            max="150"
+            step="1"
+            value="60"
+          />
+
+          <div class="range-labels">
+            <span>5</span>
+            <span>150</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <label for="v-slider"> V segments </label>
+
+            <span class="value" id="v-value"> 60 </span>
+          </div>
+
+          <input
+            type="range"
+            id="v-slider"
+            min="5"
+            max="150"
+            step="1"
+            value="60"
+          />
+
+          <div class="range-labels">
+            <span>5</span>
+            <span>150</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="statistics">
+        <div class="stat-group">
+          <div class="stat">
+            Vertices:
+            <strong id="vertex-count"> 3600 </strong>
+          </div>
+
+          <div class="stat">
+            Triangles:
+            <strong id="triangle-count"> 7200 </strong>
+          </div>
+        </div>
+
+        <div class="light-status">
+          <span class="light-indicator"></span>
+
+          <span> Rotating point light </span>
+        </div>
+      </section>
+
       <footer>
-        <span id="message">Drag to rotate the surface.</span>
-        <span>a = 1.5 &nbsp; b = 3 &nbsp; c = 2 &nbsp; d = 4</span>
+        <span id="message"> Drag to rotate the surface. </span>
+
+        <span> a = 1.5 &nbsp; b = 3 &nbsp; c = 2 &nbsp; d = 4 </span>
       </footer>
     </main>
   </body>

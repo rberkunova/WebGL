@@ -1,24 +1,118 @@
+"use strict";
 
-
-// Vertex shader
+// Vertex Shader
 const vertexShaderSource = `
-attribute vec3 vertex;
-uniform mat4 ModelViewProjectionMatrix;
+    attribute vec3 vertex;
+    attribute vec3 normal;
 
-void main() {
-    gl_Position = ModelViewProjectionMatrix * vec4(vertex,1.0);
-}`;
+    uniform mat4 ModelViewMatrix;
+    uniform mat4 ProjectionMatrix;
 
+    varying vec3 vPosition;
+    varying vec3 vNormal;
 
-// Fragment shader
+    void main() {
+        vec4 position =
+            ModelViewMatrix * vec4(vertex, 1.0);
+
+        vPosition = position.xyz;
+
+        // ModelView contains only rotation and translation.
+        vNormal = normalize(
+            mat3(ModelViewMatrix) * normal
+        );
+
+        gl_Position = ProjectionMatrix * position;
+    }
+`;
+
+// Fragment Shader - Phong Shading
 const fragmentShaderSource = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-   precision highp float;
-#else
-   precision mediump float;
-#endif
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+    #else
+        precision mediump float;
+    #endif
 
-uniform vec4 color;
-void main() {
-    gl_FragColor = color;
-}`;
+    varying vec3 vPosition;
+    varying vec3 vNormal;
+
+    uniform vec3 lightPosition;
+
+    void main() {
+        // Material properties
+        vec3 materialColor = vec3(
+            0.15,
+            0.72,
+            0.85
+        );
+
+        vec3 lightColor = vec3(
+            1.0,
+            1.0,
+            1.0
+        );
+
+        // Illumination coefficients
+        float ambientStrength = 0.22;
+        float diffuseStrength = 0.85;
+        float specularStrength = 0.80;
+        float shininess = 48.0;
+
+        // Interpolated normal
+        vec3 N = normalize(vNormal);
+
+        // Direction towards the light
+        vec3 L = normalize(
+            lightPosition - vPosition
+        );
+
+        // Direction towards the viewer
+        vec3 V = normalize(-vPosition);
+
+        // Reflected light direction
+        vec3 R = reflect(-L, N);
+
+        // Ambient component
+        vec3 ambient =
+            ambientStrength *
+            materialColor *
+            lightColor;
+
+        // Diffuse component
+        float diffuseFactor = max(
+            dot(N, L),
+            0.0
+        );
+
+        vec3 diffuse =
+            diffuseStrength *
+            diffuseFactor *
+            materialColor *
+            lightColor;
+
+        // Specular component
+        float specularFactor = 0.0;
+
+        if (diffuseFactor > 0.0) {
+            specularFactor = pow(
+                max(dot(R, V), 0.0),
+                shininess
+            );
+        }
+
+        vec3 specular =
+            specularStrength *
+            specularFactor *
+            lightColor;
+
+        // Phong illumination model
+        vec3 illumination =
+            ambient + diffuse + specular;
+
+        gl_FragColor = vec4(
+            illumination,
+            1.0
+        );
+    }
+`;
