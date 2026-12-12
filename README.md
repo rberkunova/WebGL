@@ -1,4 +1,4 @@
-# PA1 – Analytical Surface Rendering
+# PA2 – Surface Rendering and Phong Shading
 
 ## Student
 
@@ -10,11 +10,21 @@ Ruslana Berkunova
 
 ## Description
 
-This project implements a three-dimensional wireframe model
-of the Virich Cyclic Surface using JavaScript and WebGL.
+This project extends PA1 by implementing a filled
+triangle surface with dynamic lighting and adjustable
+surface granularity using WebGL.
 
-The surface is generated using parametric equations and
-rendered as two sets of polylines: U-curves and V-curves.
+## Implementation
+
+- Indexed Vertex Buffer Objects (VBO)
+- Triangle-based surface rendering
+- Phong shading
+- Facet Area Weighted Average vertex normals
+- Ambient, diffuse and specular illumination
+- Rotating point light source
+- Perspective projection
+- Interactive mouse rotation
+- Adjustable U and V surface granularity
 
 ## Surface Parameters
 
@@ -25,25 +35,18 @@ rendered as two sets of polylines: U-curves and V-curves.
 - u ∈ [0, 2π]
 - v ∈ [0, 2π]
 
-## Features
-
-- Interactive 3D wireframe visualization
-- Mouse-controlled rotation
-- Independent visibility of U-curves and V-curves
-- 30 U-curves and 30 V-curves
-- 100 segments per curve
-
 ## Technologies
 
 - HTML5
 - CSS3
 - JavaScript
 - WebGL
+- GLSL
 
 ## How to Run
 
 1. Clone the repository.
-2. Switch to the PA1 branch.
+2. Switch to the PA2 branch.
 3. Open the project in Visual Studio Code.
 4. Install the Live Server extension.
 5. Open index.html with Live Server.
@@ -51,10 +54,10 @@ rendered as two sets of polylines: U-curves and V-curves.
 ## Controls
 
 - Drag the mouse to rotate the surface.
-- Use the checkboxes to show or hide U-curves and V-curves.
+- Use the U and V sliders to adjust surface resolution.
+- The point light automatically rotates around the surface.
 
 ## References
 
-- Encyclopedia of Analytical Surfaces,
-  Chapter 32, Virich Cyclic Surface, pp. 558–559.
+- Encyclopedia of Analytical Surfaces, pp. 558–559.
 - Starter project: https://github.com/ademch/WebGL
