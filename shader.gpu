@@ -4,12 +4,17 @@
 const vertexShaderSource = `
     attribute vec3 vertex;
     attribute vec3 normal;
+    attribute vec2 textureCoordinate;
+    attribute vec4 tangent;
 
     uniform mat4 ModelViewMatrix;
     uniform mat4 ProjectionMatrix;
 
     varying vec3 vPosition;
     varying vec3 vNormal;
+    varying vec3 vTangent;
+    varying vec2 vUV;
+    varying float vHandedness;
 
     void main() {
         vec4 position =
@@ -17,16 +22,39 @@ const vertexShaderSource = `
 
         vPosition = position.xyz;
 
-        // ModelView contains only rotation and translation.
-        vNormal = normalize(
-            mat3(ModelViewMatrix) * normal
+        // Transform tangent and normal
+        // into view space
+        mat3 rotationMatrix =
+            mat3(ModelViewMatrix);
+
+        vec3 T = normalize(
+            rotationMatrix * tangent.xyz
         );
 
-        gl_Position = ProjectionMatrix * position;
+        vec3 N = normalize(
+            rotationMatrix * normal
+        );
+
+        // Gram-Schmidt orthogonalization
+        // Variant 1: Tangent priority
+        N = normalize(
+            N - dot(N, T) * T
+        );
+
+        vNormal = N;
+        vTangent = T;
+
+        vHandedness = tangent.w;
+
+        // Texture coordinates
+        vUV = textureCoordinate;
+
+        gl_Position =
+            ProjectionMatrix * position;
     }
 `;
 
-// Fragment Shader - Phong Shading
+// Fragment Shader
 const fragmentShaderSource = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
         precision highp float;
@@ -36,16 +64,79 @@ const fragmentShaderSource = `
 
     varying vec3 vPosition;
     varying vec3 vNormal;
+    varying vec3 vTangent;
+
+    varying vec2 vUV;
+    varying float vHandedness;
 
     uniform vec3 lightPosition;
 
+    // Texture samplers
+    uniform sampler2D diffuseTexture;
+    uniform sampler2D specularTexture;
+    uniform sampler2D normalTexture;
+
+    // Texture controls
+    uniform bool useDiffuseTexture;
+    uniform bool useSpecularTexture;
+    uniform bool useNormalTexture;
+
     void main() {
-        // Material properties
-        vec3 materialColor = vec3(
+        // Repeat textures over the surface
+        vec2 uv = vUV * vec2(2.0, 3.0);
+
+        // Preserve tangent direction
+        vec3 T = normalize(vTangent);
+
+        // Gram-Schmidt with tangent priority
+        vec3 N = normalize(
+            vNormal -
+            dot(vNormal, T) * T
+        );
+
+        // Calculate bitangent
+        vec3 B =
+            normalize(cross(N, T)) *
+            sign(vHandedness);
+
+        // Tangent space transformation matrix
+        mat3 TBN = mat3(T, B, N);
+
+        // Normal mapping
+        if (useNormalTexture) {
+            vec3 normalMap =
+                texture2D(normalTexture, uv).rgb;
+
+            // Convert [0, 1] into [-1, 1]
+            normalMap = normalMap * 2.0 - 1.0;
+
+            normalMap = normalize(normalMap);
+
+            // Transform tangent-space normal
+            // into view space
+            N = normalize(TBN * normalMap);
+        }
+
+        // Default material color
+        vec3 baseColor = vec3(
             0.15,
             0.72,
             0.85
         );
+
+        // Diffuse mapping
+        if (useDiffuseTexture) {
+            baseColor =
+                texture2D(diffuseTexture, uv).rgb;
+        }
+
+        // Specular mapping
+        float specularMask = 1.0;
+
+        if (useSpecularTexture) {
+            specularMask =
+                texture2D(specularTexture, uv).r;
+        }
 
         vec3 lightColor = vec3(
             1.0,
@@ -53,31 +144,27 @@ const fragmentShaderSource = `
             1.0
         );
 
-        // Illumination coefficients
-        float ambientStrength = 0.22;
-        float diffuseStrength = 0.85;
-        float specularStrength = 0.80;
-        float shininess = 48.0;
+        // Phong illumination coefficients
+        float ambientStrength = 0.28;
+        float diffuseStrength = 0.95;
+        float specularStrength = 0.95;
+        float shininess = 40.0;
 
-        // Interpolated normal
-        vec3 N = normalize(vNormal);
-
-        // Direction towards the light
+        // Light direction
         vec3 L = normalize(
             lightPosition - vPosition
         );
 
-        // Direction towards the viewer
+        // Viewer direction
         vec3 V = normalize(-vPosition);
 
-        // Reflected light direction
+        // Reflected light
         vec3 R = reflect(-L, N);
 
         // Ambient component
         vec3 ambient =
             ambientStrength *
-            materialColor *
-            lightColor;
+            baseColor;
 
         // Diffuse component
         float diffuseFactor = max(
@@ -88,7 +175,7 @@ const fragmentShaderSource = `
         vec3 diffuse =
             diffuseStrength *
             diffuseFactor *
-            materialColor *
+            baseColor *
             lightColor;
 
         // Specular component
@@ -104,11 +191,14 @@ const fragmentShaderSource = `
         vec3 specular =
             specularStrength *
             specularFactor *
+            specularMask *
             lightColor;
 
-        // Phong illumination model
+        // Final illumination
         vec3 illumination =
-            ambient + diffuse + specular;
+            ambient +
+            diffuse +
+            specular;
 
         gl_FragColor = vec4(
             illumination,

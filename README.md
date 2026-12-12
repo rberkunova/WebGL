@@ -1,4 +1,4 @@
-# PA2 – Surface Rendering and Phong Shading
+# Control Task – Texture Mapping in WebGL
 
 ## Student
 
@@ -6,18 +6,33 @@ Ruslana Berkunova
 
 ## Variant
 
-1 – Virich Cyclic Surface
+1 – Prioritize Tangent
+
+## Surface
+
+Virich Cyclic Surface
 
 ## Description
 
-This project extends PA1 by implementing a filled
-triangle surface with dynamic lighting and adjustable
-surface granularity using WebGL.
+This project extends PA2 by implementing three types
+of texture mapping on a parametric surface using WebGL.
+
+The application supports interactive surface rotation,
+adjustable geometry resolution and dynamic lighting.
+
+## Texture Mapping
+
+- Diffuse Map – controls the surface color.
+- Specular Map – controls the intensity of specular reflections.
+- Normal Map – provides per-pixel surface normals.
 
 ## Implementation
 
 - Indexed Vertex Buffer Objects (VBO)
-- Triangle-based surface rendering
+- UV texture coordinates
+- Tangent and bitangent calculation
+- Gram-Schmidt orthogonalization with tangent priority
+- Tangent space transformation using the TBN matrix
 - Phong shading
 - Facet Area Weighted Average vertex normals
 - Ambient, diffuse and specular illumination
@@ -46,7 +61,7 @@ surface granularity using WebGL.
 ## How to Run
 
 1. Clone the repository.
-2. Switch to the PA2 branch.
+2. Switch to the ControlTask branch.
 3. Open the project in Visual Studio Code.
 4. Install the Live Server extension.
 5. Open index.html with Live Server.
@@ -54,8 +69,20 @@ surface granularity using WebGL.
 ## Controls
 
 - Drag the mouse to rotate the surface.
-- Use the U and V sliders to adjust surface resolution.
+- Adjust U and V sliders to change surface resolution.
+- Enable or disable Diffuse, Specular and Normal maps
+  using the corresponding checkboxes.
 - The point light automatically rotates around the surface.
+
+## Textures
+
+Three procedurally generated textures are used:
+
+- Textures/diffuse.png
+- Textures/specular.png
+- Textures/normal.png
+
+Texture resolution: 1024 x 1024 pixels.
 
 ## References
 
